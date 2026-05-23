@@ -9,19 +9,50 @@ html, body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  user-select: none;
 }
 
 #hud {
   display: flex;
-  gap: 16px;
-  align-items: center;
-  margin-bottom: 12px;
-  font-size: 14px;
-  letter-spacing: 0.3px;
+  gap: 14px;
+  align-items: stretch;
+  margin-bottom: 10px;
+  font-size: 13px;
+  letter-spacing: 0.4px;
 }
 
-#status {
-  opacity: 0.85;
+.hud-block {
+  background: #131826;
+  border: 1px solid #2e3a4d;
+  border-radius: 6px;
+  padding: 6px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 70px;
+}
+
+.hud-block .label {
+  font-size: 10px;
+  opacity: 0.6;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+
+.hud-block span:nth-child(2) {
+  font-size: 18px;
+  font-weight: 700;
+  color: #ffcb45;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-block.speed { min-width: 90px; }
+.hud-block .unit {
+  font-size: 9px !important;
+  font-weight: 400 !important;
+  opacity: 0.55;
+  color: #e6e6e6 !important;
+  margin-top: -2px;
 }
 
 #restart {
@@ -29,19 +60,61 @@ html, body {
   color: #e6e6e6;
   border: 1px solid #2e3a4d;
   border-radius: 6px;
-  padding: 6px 12px;
+  padding: 6px 14px;
   cursor: pointer;
   font-size: 13px;
+  align-self: stretch;
 }
-
-#restart:hover {
-  background: #2a3445;
-}
+#restart:hover { background: #2a3445; }
 
 #game {
-  background: radial-gradient(circle at 50% 50%, #131826 0%, #07090f 100%);
+  background: #1f3a1d;
   border: 1px solid #1f2733;
   border-radius: 8px;
   display: block;
-  cursor: crosshair;
+}
+
+#message {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(11, 14, 20, 0.92);
+  border: 1px solid #2e3a4d;
+  border-radius: 10px;
+  padding: 22px 36px;
+  font-size: 22px;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 1px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+#message.show { opacity: 1; }
+#message .sub {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  opacity: 0.7;
+  margin-top: 6px;
+  letter-spacing: 0.5px;
+}
+
+#controls {
+  margin-top: 10px;
+  font-size: 12px;
+  opacity: 0.6;
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+kbd {
+  background: #1f2733;
+  border: 1px solid #2e3a4d;
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 11px;
 }

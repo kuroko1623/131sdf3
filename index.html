@@ -3,15 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>War of Dots</title>
+  <title>Speed Circuit</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div id="hud">
-    <span id="status">Drag from your blue base to attack.</span>
+    <div class="hud-block"><span class="label">LAP</span><span id="lap">1 / 3</span></div>
+    <div class="hud-block"><span class="label">POS</span><span id="position">1 / 3</span></div>
+    <div class="hud-block"><span class="label">TIME</span><span id="time">0.00</span></div>
+    <div class="hud-block speed"><span class="label">SPEED</span><span id="speed">0</span><span class="unit">km/h</span></div>
     <button id="restart">Restart</button>
   </div>
   <canvas id="game" width="960" height="600"></canvas>
+  <div id="message"></div>
+  <div id="controls">
+    <span><kbd>W</kbd>/<kbd>↑</kbd> accelerate</span>
+    <span><kbd>S</kbd>/<kbd>↓</kbd> brake</span>
+    <span><kbd>A</kbd>/<kbd>←</kbd> <kbd>D</kbd>/<kbd>→</kbd> steer</span>
+    <span><kbd>Space</kbd> handbrake</span>
+    <span><kbd>R</kbd> restart</span>
+  </div>
   <script src="game.js"></script>
 </body>
 </html>
