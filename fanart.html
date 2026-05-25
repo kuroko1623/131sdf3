@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Heart of Embers — fanart for @homesickcrow</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      min-height: 100%;
+      background:
+        radial-gradient(circle at 50% 40%, #1a0818 0%, #06030a 70%, #02010a 100%);
+      color: #d4c0c8;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 16px;
+    }
+    h1 {
+      font-size: 18px;
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+      font-weight: 600;
+      color: #ff7088;
+      text-shadow: 0 0 12px #ff305060, 0 0 32px #ff203044;
+      margin-bottom: 4px;
+    }
+    .subtitle {
+      font-size: 11px;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: #6a4858;
+      margin-bottom: 20px;
+    }
+    canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      background: #06030a;
+      border: 1px solid #2a1024;
+      border-radius: 4px;
+      box-shadow:
+        0 0 60px #ff204440,
+        0 0 200px #80102020,
+        inset 0 0 40px #00000080;
+      display: block;
+      max-width: 100%;
+      height: auto;
+    }
+    .caption {
+      margin-top: 14px;
+      font-size: 10px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: #50343e;
+    }
+  </style>
+</head>
+<body>
+  <h1>Heart of Embers</h1>
+  <div class="subtitle">fanart · @homesickcrow</div>
+  <canvas id="art" width="600" height="820"></canvas>
+  <div class="caption">Drawn pixel by pixel · click to re-ignite</div>
+
+  <script>
+  (() => {
+    const canvas = document.getElementById('art');
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    const W = canvas.width;
+    const H = canvas.height;
+
+    const rand = (a, b) => a + Math.random() * (b - a);
+
+    // ---------- Layout ----------
+    const CX = W / 2;            // horizontal center
+    const GROUND_Y = H * 0.90;   // where feet meet the ground
+    const S = 9;                 // pixel-block size in screen px (Minecraft voxel scale)
+
+    // Helper: draw a "voxel" block; gx/gy are in block coords relative to (CX, GROUND_Y).
+    // gy is negative going up.
+    const blk = (gx, gy, w, h, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(
+        Math.round(CX + gx * S),
+        Math.round(GROUND_Y + gy * S),
+        w * S, h * S
+      );
+    };
+
+    // ---------- Palette ----------
+    const C = {
+      hoodDark:  '#0e0612',
+      hoodMid:   '#1c0d1a',
+      hoodEdge:  '#2c1426',
+      hoodLight: '#3e1e34',
+      face:      '#050208',
+      faceFaint: '#1a0c14',
+      eye:       '#ff6082',
+      eyeHot:    '#ffc4d4',
+      bodyDark:  '#241218',
+      bodyMid:   '#3a1c22',
+      bodyLight: '#52262e',
+      bodyEdge:  '#160a10',
+      capeDark:  '#08040c',
+      capeMid:   '#140820',
+      capeEdge:  '#1e0e28',
+      heartCore: '#fff2d8',
+      heartHot:  '#ffc070',
+      heartMid:  '#ff5868',
+      heartDeep: '#aa1e2e',
+      heartShell:'#5e0e1c',
+      drip:      '#d6243a',
+      dripHot:   '#ff6478',
+      crackHot:  '#ff7488',
+      crack:     '#a01e30',
+    };
+
+    // ---------- Particles ----------
+    const embers = [];
+    const sparks = [];
+    const motes = [];
+
+    function spawnEmbers(n = 60) {
+      for (let i = 0; i < n; i++) {
+        embers.push(makeEmber(true));
+      }
+    }
+    function makeEmber(seed = false) {
+      return {
+        x: rand(W * 0.15, W * 0.85),
+        y: seed ? rand(H * 0.2, H + 40) : H + rand(0, 40),
+        vy: rand(-12, -34),
+        vx: rand(-6, 6),
+        size: rand(1.5, 4),
+        life: 0,
+        maxLife: rand(4, 9),
+        flicker: rand(0, Math.PI * 2),
+        warm: rand(0, 1), // 0 = red, 1 = orange
+      };
+    }
+    function spawnMotes(n = 40) {
+      for (let i = 0; i < n; i++) {
+        motes.push({
+          x: rand(0, W),
+          y: rand(0, H),
+          vx: rand(-3, 3),
+          vy: rand(-2, 2),
+          size: rand(0.5, 1.6),
+          phase: rand(0, Math.PI * 2),
+        });
+      }
+    }
+    spawnEmbers(60);
+    spawnMotes(50);
+
+    // ---------- Drawing layers ----------
+
+    function drawBackdrop(t) {
+      // Base radial wash
+      const g = ctx.createRadialGradient(CX, H * 0.46, 20, CX, H * 0.5, W * 0.85);
+      g.addColorStop(0.0, '#3a1428');
+      g.addColorStop(0.25, '#1a0816');
+      g.addColorStop(0.7, '#0a040c');
+      g.addColorStop(1.0, '#02010a');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+
+      // Faint checker (echo of the Minecraft skin preview background)
+      const cs = 24;
+      ctx.globalAlpha = 0.035;
+      ctx.fillStyle = '#ffffff';
+      for (let y = 0; y < H; y += cs) {
+        for (let x = 0; x < W; x += cs) {
+          if (((x / cs) + (y / cs)) % 2 === 0) {
+            ctx.fillRect(x, y, cs, cs);
+          }
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function drawLightShafts(t) {
+      // Slow drifting vertical shafts of dim red light from above
+      ctx.globalCompositeOperation = 'lighter';
+      const shafts = 4;
+      for (let i = 0; i < shafts; i++) {
+        const phase = t * 0.18 + i * 1.7;
+        const x = CX + Math.sin(phase) * 180 + (i - 1.5) * 70;
+        const grad = ctx.createLinearGradient(x, 0, x, H * 0.95);
+        grad.addColorStop(0,   'rgba(255, 90, 110, 0.0)');
+        grad.addColorStop(0.3, 'rgba(255, 80, 100, 0.05)');
+        grad.addColorStop(0.7, 'rgba(255, 60,  90, 0.07)');
+        grad.addColorStop(1,   'rgba(120, 20,  40, 0.0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(x - 60, 0, 120, H * 0.95);
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    function drawHeartHalo(t) {
+      // Big radial glow centered behind the chest
+      const pulse = 0.5 + 0.5 * Math.sin(t * 2.4);
+      const hx = CX;
+      const hy = GROUND_Y + (-22) * S; // chest level
+      ctx.globalCompositeOperation = 'lighter';
+      const r = 320 + pulse * 30;
+      const g = ctx.createRadialGradient(hx, hy, 0, hx, hy, r);
+      g.addColorStop(0.0, `rgba(255, 200, 160, ${0.35 + pulse * 0.15})`);
+      g.addColorStop(0.15, `rgba(255, 80, 100, ${0.30 + pulse * 0.10})`);
+      g.addColorStop(0.45, `rgba(180, 30, 60, ${0.16 + pulse * 0.05})`);
+      g.addColorStop(1.0, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    function drawGround(t) {
+      // Floor plate slab
+      blk(-30, 0, 60, 4, '#0a040a');
+      // Subtle lip / horizon line
+      blk(-30, 0, 60, 1, '#160a18');
+
+      // Cracks radiating from where the drip lands (between feet)
+      const pulse = 0.6 + 0.4 * Math.sin(t * 3.0);
+
+      // Vertical "puddle" / pool right under the figure
+      ctx.globalCompositeOperation = 'lighter';
+      const poolGrad = ctx.createRadialGradient(CX, GROUND_Y, 4, CX, GROUND_Y, 220);
+      poolGrad.addColorStop(0, `rgba(255, 220, 180, ${0.55 + pulse * 0.2})`);
+      poolGrad.addColorStop(0.2, `rgba(255, 100, 120, ${0.35 + pulse * 0.15})`);
+      poolGrad.addColorStop(0.6, `rgba(180, 30, 60, ${0.18 + pulse * 0.05})`);
+      poolGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = poolGrad;
+      ctx.fillRect(0, GROUND_Y - 60, W, 220);
+      ctx.globalCompositeOperation = 'source-over';
+
+      // Pixel-style cracks (rectangles forming jagged rivers across the slab)
+      const cracks = [
+        // [startGx, startGy, segments...]
+        [ 0, 1,  -2, 1,  -2, 2,  -5, 2,  -5, 3,  -9, 3,  -9, 2,  -14, 2,  -14, 3 ],
+        [ 0, 1,   2, 1,   2, 2,   5, 2,   5, 3,   9, 3,   9, 2,   14, 2,   14, 3 ],
+        [-1, 1,  -1, 2,  -3, 2,  -3, 4,  -7, 4,  -7, 3,  -11, 3,  -11, 4,  -16, 4 ],
+        [ 1, 1,   1, 2,   3, 2,   3, 4,   7, 4,   7, 3,   11, 3,   11, 4,   16, 4 ],
+        [-2, 0,  -2, 1,  -4, 1,  -4, 2,  -8, 2,  -8, 1,  -12, 1 ],
+        [ 2, 0,   2, 1,   4, 1,   4, 2,   8, 2,   8, 1,   12, 1 ],
+      ];
+
+      // Draw each crack as a series of 1-block segments connecting points
+      ctx.fillStyle = C.crack;
+      for (const c of cracks) {
+        for (let i = 0; i < c.length - 2; i += 2) {
+          const x1 = c[i], y1 = c[i + 1];
+          const x2 = c[i + 2], y2 = c[i + 3];
+          // axis-aligned segment
+          if (x1 === x2) {
+            const ymin = Math.min(y1, y2), ymax = Math.max(y1, y2);
+            blk(x1, ymin, 1, ymax - ymin + 1, C.crack);
+          } else {
+            const xmin = Math.min(x1, x2), xmax = Math.max(x1, x2);
+            blk(xmin, y1, xmax - xmin + 1, 1, C.crack);
+          }
+        }
+      }
+      // Hot core glow within the cracks (pulsing)
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.55 + pulse * 0.35;
+      ctx.fillStyle = C.crackHot;
+      for (const c of cracks) {
+        for (let i = 0; i < c.length - 2; i += 2) {
+          const x1 = c[i], y1 = c[i + 1];
+          const x2 = c[i + 2], y2 = c[i + 3];
+          if (x1 === x2) {
+            const ymin = Math.min(y1, y2), ymax = Math.max(y1, y2);
+            blk(x1, ymin, 1, ymax - ymin + 1, C.crackHot);
+          } else {
+            const xmin = Math.min(x1, x2), xmax = Math.max(x1, x2);
+            blk(xmin, y1, xmax - xmin + 1, 1, C.crackHot);
+          }
+        }
+      }
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    function drawCape(t) {
+      // Cape sits behind the figure. Slight breathing motion via pulse.
+      const sway = Math.sin(t * 0.8) * 0.5;
+
+      // Outline / outer cape (wider, dark)
+      // Trapezoid-ish via stacked rectangles
+      const capeRows = [
+        // y rel,  half-width, color
+        [-31, 4, C.capeEdge],
+        [-30, 5, C.capeEdge],
+        [-29, 6, C.capeMid],
+        [-28, 7, C.capeMid],
+        [-26, 8, C.capeMid],
+        [-23, 9, C.capeMid],
+        [-19, 10, C.capeMid],
+        [-15, 11, C.capeMid],
+        [-11, 12, C.capeDark],
+        [ -7, 13, C.capeDark],
+        [ -3, 14, C.capeDark],
+        [  0, 15, C.capeDark],
+      ];
+      // Fill from top to bottom; each entry is the row at gy with half-width.
+      for (let i = 0; i < capeRows.length - 1; i++) {
+        const [y, hw, col] = capeRows[i];
+        const [y2, hw2] = capeRows[i + 1];
+        const rowSpan = y2 - y;
+        for (let dy = 0; dy < rowSpan; dy++) {
+          const ratio = dy / rowSpan;
+          const w = Math.round(hw + (hw2 - hw) * ratio);
+          const offset = Math.round(sway * (1 - (y + dy) / -31) * 2);
+          blk(-w + offset, y + dy, w * 2, 1, col);
+        }
+      }
+
+      // Inner cape lining (slightly lighter, narrower, suggests folds)
+      ctx.globalAlpha = 0.6;
+      blk(-3, -28, 6, 28, C.hoodMid);
+      blk(-2, -28, 4, 28, C.capeEdge);
+      ctx.globalAlpha = 1;
+
+      // Hot rim where firelight catches the cape edges (subtle, on inside)
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.18;
+      ctx.fillStyle = '#ff5060';
+      // left interior rim
+      blk(-5, -20, 1, 18, '#aa2030');
+      blk( 4, -20, 1, 18, '#aa2030');
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    function drawLegs() {
+      // Legs: from y=-12 (waist) down to 0 (ground). Two columns with a gap.
+      // Left leg
+      blk(-3, -12, 3, 12, C.bodyMid);
+      blk(-3, -12, 1, 12, C.bodyEdge);     // outer shadow
+      blk(-1, -12, 1, 12, C.bodyDark);     // inner shadow (toward gap)
+      // Right leg
+      blk( 0, -12, 3, 12, C.bodyMid);
+      blk( 2, -12, 1, 12, C.bodyEdge);
+      blk( 0, -12, 1, 12, C.bodyDark);
+
+      // Feet (slight outward flare)
+      blk(-4, -1, 4, 1, C.bodyEdge);
+      blk( 0, -1, 4, 1, C.bodyEdge);
+      blk(-4,  0, 4, 1, C.hoodDark);
+      blk( 0,  0, 4, 1, C.hoodDark);
+    }
+
+    function drawBody() {
+      // Torso block: y=-26 (shoulders) to y=-12 (waist)
+      // Wider at shoulders, slightly narrower at waist.
+
+      // Shoulders (broad)
+      blk(-7, -26, 14, 3, C.bodyDark);
+      blk(-7, -26, 14, 1, C.bodyEdge);
+      // Highlight along top of shoulders
+      blk(-6, -26, 12, 1, C.bodyMid);
+
+      // Main torso
+      blk(-6, -23, 12, 11, C.bodyMid);
+      // Side shadows
+      blk(-6, -23, 1, 11, C.bodyDark);
+      blk( 5, -23, 1, 11, C.bodyDark);
+      // Center vertical seam (slightly darker)
+      blk(-1, -23,  2, 11, C.bodyDark);
+      // Sternum highlight
+      blk(-5, -25, 10, 1, C.bodyLight);
+
+      // Belly taper at waist
+      blk(-5, -13, 10, 1, C.bodyEdge);
+    }
+
+    function drawArms() {
+      // Arms hang at sides, slightly forward. Hands clenched (fist-shaped block).
+      // Left arm (viewer's left, character's right)
+      blk(-9, -25, 3, 13, C.bodyMid);
+      blk(-9, -25, 1, 13, C.bodyEdge);     // outer shadow
+      blk(-7, -25, 1, 13, C.bodyDark);     // inner shadow
+      // Hand (slightly larger than arm, glowing rim)
+      blk(-9, -12, 3, 2, C.bodyDark);
+      blk(-9, -10, 3, 1, C.bodyEdge);
+      // Right arm
+      blk( 6, -25, 3, 13, C.bodyMid);
+      blk( 8, -25, 1, 13, C.bodyEdge);
+      blk( 6, -25, 1, 13, C.bodyDark);
+      blk( 6, -12, 3, 2, C.bodyDark);
+      blk( 6, -10, 3, 1, C.bodyEdge);
+
+      // Faint red glow leaking from clenched fists
+      ctx.globalCompositeOperation = 'lighter';
+      const handGlowL = ctx.createRadialGradient(
+        CX + (-7.5) * S, GROUND_Y + (-10) * S, 1,
+        CX + (-7.5) * S, GROUND_Y + (-10) * S, 28
+      );
+      handGlowL.addColorStop(0, 'rgba(255, 110, 130, 0.55)');
+      handGlowL.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = handGlowL;
+      ctx.fillRect(CX - 80, GROUND_Y - 100, 60, 80);
+      const handGlowR = ctx.createRadialGradient(
+        CX + (7.5) * S, GROUND_Y + (-10) * S, 1,
+        CX + (7.5) * S, GROUND_Y + (-10) * S, 28
+      );
+      handGlowR.addColorStop(0, 'rgba(255, 110, 130, 0.55)');
+      handGlowR.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = handGlowR;
+      ctx.fillRect(CX + 20, GROUND_Y - 100, 60, 80);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    function drawHeart(t) {
+      // Heart sits in chest: roughly y=-22 to y=-15, x=-4 to x=4
+      // Layers from outermost to brightest core.
+      const pulse = 0.5 + 0.5 * Math.sin(t * 2.4);
+
+      // Heart shell ring
+      blk(-4, -22, 8, 7, C.heartShell);
+
+      // Outer red
+      blk(-4, -21, 8, 5, C.heartDeep);
+
+      // Mid red
+      blk(-3, -21, 6, 5, C.heartMid);
+      blk(-3, -22, 6, 1, C.heartMid);    // top notch hint of heart shape
+
+      // Hot orange
+      blk(-3, -20, 6, 3, C.heartHot);
+      blk(-2, -21, 4, 1, C.heartHot);
+
+      // Bright core
+      blk(-2, -19, 4, 1, C.heartCore);
+      blk(-1, -20, 2, 1, C.heartCore);
+      blk(-1, -18, 2, 1, C.heartCore);
+
+      // Heart-shape silhouette hints (notch top, point bottom)
+      blk(-1, -22, 2, 1, C.heartShell); // dip in top center
+      blk(-2, -16, 4, 1, C.heartHot);   // narrow bottom
+      blk(-1, -16, 2, 1, C.heartMid);
+
+      // Pulsing bright bloom over the heart (additive)
+      ctx.globalCompositeOperation = 'lighter';
+      const hx = CX;
+      const hy = GROUND_Y + (-19) * S;
+      const r = 70 + pulse * 22;
+      const g = ctx.createRadialGradient(hx, hy, 0, hx, hy, r);
+      g.addColorStop(0, `rgba(255, 240, 200, ${0.6 + pulse * 0.25})`);
+      g.addColorStop(0.4, `rgba(255, 120, 100, ${0.35 + pulse * 0.15})`);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(hx - r, hy - r, r * 2, r * 2);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    function drawDrip(t) {
+      // Molten energy bleeding from the bottom of the heart, down through
+      // the body and between the legs to the ground.
+      const pulse = 0.5 + 0.5 * Math.sin(t * 3.2);
+
+      // Trail (deep red core column from heart to ground)
+      blk(-1, -16, 2, 16, C.drip);            // through torso
+      blk(-1,   0, 2,  1, C.drip);            // landing edge
+
+      // Hotter inner trail
+      ctx.globalAlpha = 0.85 + pulse * 0.15;
+      blk(-1, -15, 2, 15, C.dripHot);
+      ctx.globalAlpha = 1;
+
+      // Bright pixel "drip" highlights staggered down the trail (pulsing)
+      const phase = (t * 1.4) % 1;
+      const hotSpots = [
+        -14, -10, -6, -2,
+      ];
+      for (let i = 0; i < hotSpots.length; i++) {
+        const y = hotSpots[i] + phase * 4;
+        if (y > 0) continue;
+        blk(-1, Math.floor(y), 2, 1, C.heartCore);
+      }
+
+      // Soft bloom along the drip
+      ctx.globalCompositeOperation = 'lighter';
+      const dgrad = ctx.createLinearGradient(CX, GROUND_Y - 16 * S, CX, GROUND_Y);
+      dgrad.addColorStop(0, 'rgba(255, 200, 160, 0.0)');
+      dgrad.addColorStop(0.3, 'rgba(255, 110, 130, 0.35)');
+      dgrad.addColorStop(1, 'rgba(255, 200, 160, 0.55)');
+      ctx.fillStyle = dgrad;
+      ctx.fillRect(CX - 22, GROUND_Y - 17 * S, 44, 17 * S + 6);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    function drawHeadAndHood(t) {
+      // Head sits y=-37 to y=-26. Hood extends slightly above and around.
+      // Hood is a near-symmetrical shape that drapes over the shoulders.
+
+      // Hood silhouette (back layer, darkest)
+      // Stepped curve from a narrow point at top to wide at shoulders.
+      const hoodSilhouette = [
+        // [gy, halfWidth]
+        [-39, 1],
+        [-38, 2],
+        [-37, 3],
+        [-36, 4],
+        [-35, 5],
+        [-34, 6],
+        [-32, 7],
+        [-30, 8],
+        [-28, 8],
+        [-27, 8],
+        [-26, 9],
+      ];
+      for (let i = 0; i < hoodSilhouette.length - 1; i++) {
+        const [y, hw] = hoodSilhouette[i];
+        const [y2, hw2] = hoodSilhouette[i + 1];
+        const span = y2 - y;
+        for (let dy = 0; dy < span; dy++) {
+          const ratio = dy / span;
+          const w = Math.round(hw + (hw2 - hw) * ratio);
+          blk(-w, y + dy, w * 2, 1, C.hoodDark);
+        }
+      }
+
+      // Hood mid-tone (slightly inset)
+      const hoodMidShape = [
+        [-37, 1],
+        [-36, 2],
+        [-35, 3],
+        [-34, 4],
+        [-33, 5],
+        [-31, 6],
+        [-29, 7],
+        [-27, 7],
+        [-26, 8],
+      ];
+      for (let i = 0; i < hoodMidShape.length - 1; i++) {
+        const [y, hw] = hoodMidShape[i];
+        const [y2, hw2] = hoodMidShape[i + 1];
+        const span = y2 - y;
+        for (let dy = 0; dy < span; dy++) {
+          const ratio = dy / span;
+          const w = Math.round(hw + (hw2 - hw) * ratio);
+          blk(-w, y + dy, w * 2, 1, C.hoodMid);
+        }
+      }
+
+      // Hood inner edge (where the face cavity begins)
+      const hoodEdgeShape = [
+        [-35, 1],
+        [-34, 2],
+        [-33, 3],
+        [-32, 4],
+        [-30, 5],
+        [-28, 6],
+        [-26, 7],
+      ];
+      for (let i = 0; i < hoodEdgeShape.length - 1; i++) {
+        const [y, hw] = hoodEdgeShape[i];
+        const [y2, hw2] = hoodEdgeShape[i + 1];
+        const span = y2 - y;
+        for (let dy = 0; dy < span; dy++) {
+          const ratio = dy / span;
+          const w = Math.round(hw + (hw2 - hw) * ratio);
+          blk(-w, y + dy, w * 2, 1, C.hoodEdge);
+        }
+      }
+
+      // Face cavity (deep shadow inside the hood)
+      blk(-4, -34, 8, 8, C.face);
+      // Soft inner falloff
+      blk(-4, -34, 8, 1, C.faceFaint);
+      blk(-4, -27, 8, 1, C.faceFaint);
+      blk(-4, -34, 1, 8, C.faceFaint);
+      blk( 3, -34, 1, 8, C.faceFaint);
+
+      // Eyes (two glowing slits)
+      const eyePulse = 0.5 + 0.5 * Math.sin(t * 3.0 + 0.6);
+      // Outer glow halos for eyes (additive)
+      ctx.globalCompositeOperation = 'lighter';
+      for (const ex of [-2.5, 1.5]) {
+        const exP = CX + ex * S + S * 0.5;
+        const eyP = GROUND_Y + (-31) * S + S * 0.5;
+        const eg = ctx.createRadialGradient(exP, eyP, 0, exP, eyP, 28);
+        eg.addColorStop(0, `rgba(255, 130, 160, ${0.7 + eyePulse * 0.3})`);
+        eg.addColorStop(0.5, `rgba(255, 60, 90, 0.3)`);
+        eg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = eg;
+        ctx.fillRect(exP - 28, eyP - 28, 56, 56);
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      // Eye pixels themselves
+      blk(-3, -31, 2, 1, C.eye);
+      blk( 1, -31, 2, 1, C.eye);
+      blk(-3, -31, 1, 1, C.eyeHot);
+      blk( 1, -31, 1, 1, C.eyeHot);
+
+      // Hood top highlight (catches firelight from below)
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.18;
+      ctx.fillStyle = '#ff6080';
+      blk(-5, -26, 10, 1, '#ff5070'); // under-hood rim
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    function updateAndDrawEmbers(dt, t) {
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = embers.length - 1; i >= 0; i--) {
+        const e = embers[i];
+        e.life += dt;
+        e.x += e.vx * dt;
+        e.y += e.vy * dt;
+        e.vy -= 5 * dt;            // accelerate upward
+        e.vx += Math.sin(t * 2 + e.flicker) * 4 * dt; // wobble
+
+        if (e.life > e.maxLife || e.y < -20) {
+          embers[i] = makeEmber(false);
+          continue;
+        }
+
+        const lifeRatio = e.life / e.maxLife;
+        const alpha = (1 - lifeRatio) * (0.7 + 0.3 * Math.sin(t * 6 + e.flicker));
+        const r = e.size * (1 - lifeRatio * 0.4);
+
+        // Hot core
+        const hot = e.warm;
+        ctx.fillStyle = hot > 0.5
+          ? `rgba(255, 200, 120, ${alpha})`
+          : `rgba(255, 100, 110, ${alpha})`;
+        ctx.fillRect(Math.round(e.x - r / 2), Math.round(e.y - r / 2), Math.ceil(r), Math.ceil(r));
+
+        // Soft halo
+        ctx.fillStyle = `rgba(255, 80, 100, ${alpha * 0.25})`;
+        ctx.fillRect(Math.round(e.x - r), Math.round(e.y - r), Math.ceil(r * 2), Math.ceil(r * 2));
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    function updateAndDrawSparks(dt, t) {
+      // Occasionally emit sparks from the heart center
+      if (Math.random() < 0.55) {
+        sparks.push({
+          x: CX + rand(-S, S),
+          y: GROUND_Y - 19 * S + rand(-S, S),
+          vx: rand(-40, 40),
+          vy: rand(-90, -20),
+          life: 0,
+          maxLife: rand(0.5, 1.4),
+          size: rand(1, 2.4),
+        });
+      }
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        s.life += dt;
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        s.vy += 60 * dt; // gravity
+        if (s.life > s.maxLife) { sparks.splice(i, 1); continue; }
+        const a = 1 - s.life / s.maxLife;
+        ctx.fillStyle = `rgba(255, 220, 180, ${a})`;
+        ctx.fillRect(s.x, s.y, s.size, s.size);
+        ctx.fillStyle = `rgba(255, 100, 120, ${a * 0.5})`;
+        ctx.fillRect(s.x - s.size, s.y - s.size, s.size * 3, s.size * 3);
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    function drawMotes(t) {
+      ctx.globalCompositeOperation = 'lighter';
+      for (const m of motes) {
+        m.x += m.vx * 0.016;
+        m.y += m.vy * 0.016;
+        if (m.x < 0) m.x = W; else if (m.x > W) m.x = 0;
+        if (m.y < 0) m.y = H; else if (m.y > H) m.y = 0;
+        const a = 0.15 + 0.15 * Math.sin(t * 1.2 + m.phase);
+        ctx.fillStyle = `rgba(255, 180, 200, ${a})`;
+        ctx.fillRect(m.x, m.y, m.size, m.size);
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    function drawVignette() {
+      const g = ctx.createRadialGradient(W / 2, H / 2, W * 0.35, W / 2, H / 2, W * 0.85);
+      g.addColorStop(0, 'rgba(0,0,0,0)');
+      g.addColorStop(1, 'rgba(0,0,0,0.85)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    function drawGrain() {
+      // Sparse film grain for texture
+      ctx.globalAlpha = 0.06;
+      for (let i = 0; i < 220; i++) {
+        const x = (Math.random() * W) | 0;
+        const y = (Math.random() * H) | 0;
+        ctx.fillStyle = Math.random() < 0.5 ? '#ffffff' : '#000000';
+        ctx.fillRect(x, y, 1, 1);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function drawSignature() {
+      ctx.fillStyle = '#3a2030';
+      ctx.font = '11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.textBaseline = 'bottom';
+      ctx.textAlign = 'left';
+      ctx.fillText('// fanart // @homesickcrow', 14, H - 12);
+      ctx.textAlign = 'right';
+      ctx.fillText('drawn in canvas', W - 14, H - 12);
+    }
+
+    // ---------- Main loop ----------
+    let last = performance.now();
+    function frame(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const t = now / 1000;
+
+      drawBackdrop(t);
+      drawLightShafts(t);
+      drawHeartHalo(t);
+
+      drawCape(t);
+      drawLegs();
+      drawBody();
+      drawArms();
+      drawHeart(t);
+      drawDrip(t);
+      drawHeadAndHood(t);
+
+      drawGround(t);
+
+      updateAndDrawSparks(dt, t);
+      updateAndDrawEmbers(dt, t);
+      drawMotes(t);
+
+      drawVignette();
+      drawGrain();
+      drawSignature();
+
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+
+    // Click to spawn a burst of embers + sparks (re-ignite)
+    canvas.addEventListener('click', () => {
+      for (let i = 0; i < 24; i++) {
+        sparks.push({
+          x: CX + rand(-12, 12),
+          y: GROUND_Y - 19 * S + rand(-12, 12),
+          vx: rand(-160, 160),
+          vy: rand(-220, -40),
+          life: 0,
+          maxLife: rand(0.6, 1.8),
+          size: rand(1.5, 3),
+        });
+      }
+      for (let i = 0; i < 18; i++) {
+        const e = makeEmber(false);
+        e.y = H * 0.85;
+        e.x = CX + rand(-60, 60);
+        e.vy = rand(-90, -40);
+        embers.push(e);
+      }
+    });
+  })();
+  </script>
+</body>
+</html>
